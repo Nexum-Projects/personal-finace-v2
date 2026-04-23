@@ -1,8 +1,17 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AccountsModule } from './accounts/accounts.module';
+import { AuthModule } from './auth/auth.module';
+import { CategoriesModule } from './categories/categories.module';
+import { databaseEntities } from './database/entities';
+import { MonthlyBudgetsModule } from './monthly-budgets/monthly-budgets.module';
+import { MonthlyPeriodsModule } from './monthly-periods/monthly-periods.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { TransactionsModule } from './transactions/transactions.module';
+import { TransfersModule } from './transfers/transfers.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -14,7 +23,7 @@ import { AppService } from './app.service';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
         const host = configService.getOrThrow<string>('DB_HOST');
-        const port = configService.getOrThrow<number>('DB_PORT');
+        const port = Number(configService.getOrThrow<string>('DB_PORT'));
         const username = configService.getOrThrow<string>('DB_USER');
         const password = configService.getOrThrow<string>('DB_PASSWORD');
         const database = configService.getOrThrow<string>('DB_NAME');
@@ -27,10 +36,18 @@ import { AppService } from './app.service';
           password,
           database,
           synchronize: false,
-          autoLoadEntities: true,
+          entities: databaseEntities,
         };
       },
     }),
+    AuthModule,
+    UsersModule,
+    AccountsModule,
+    CategoriesModule,
+    TransactionsModule,
+    TransfersModule,
+    MonthlyPeriodsModule,
+    MonthlyBudgetsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

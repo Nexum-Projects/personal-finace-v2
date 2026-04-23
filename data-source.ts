@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
+import { databaseEntities } from './src/database/entities';
 
 config({ path: '.env.local' });
 
@@ -11,6 +12,6 @@ export const dataSource = new DataSource({
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   synchronize: false,
-  entities: ['src/**/*.entity{.ts,.js}'],
-  migrations: ['./src/migrations/*.ts'],
+  entities: databaseEntities,
+  migrations: ['src/migrations/*{.ts,.js}'],
 });

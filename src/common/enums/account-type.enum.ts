@@ -1,0 +1,10 @@
+export enum AccountType {
+  BANK = 'BANK',
+  CASH = 'CASH',
+  CHECKING = 'CHECKING',
+  SAVINGS = 'SAVINGS',
+  CREDIT_CARD = 'CREDIT_CARD',
+  INVESTMENT = 'INVESTMENT',
+  LOAN = 'LOAN',
+  OTHER = 'OTHER',
+}

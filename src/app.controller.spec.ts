@@ -15,8 +15,12 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return project health info', () => {
+      expect(appController.getHealth()).toEqual({
+        name: 'personal-finance-backend-v2',
+        status: 'ok',
+        message: 'NestJS base aligned with Spring Boot schema',
+      });
     });
   });
 });
