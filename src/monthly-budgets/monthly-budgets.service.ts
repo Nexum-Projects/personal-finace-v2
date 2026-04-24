@@ -30,9 +30,9 @@ export class MonthlyBudgetsService {
   ]);
 
   private readonly orderByExpressions: Record<string, string> = {
-    created_at: 'monthlyBudget.created_at',
-    updated_at: 'monthlyBudget.updated_at',
-    budgeted_cents: 'monthlyBudget.budgeted_cents',
+    created_at: 'monthlyBudget.createdAt',
+    updated_at: 'monthlyBudget.updatedAt',
+    budgeted_cents: 'monthlyBudget.budgetedCents',
   };
 
   constructor(
@@ -138,8 +138,8 @@ export class MonthlyBudgetsService {
     }
 
     const orderExpression =
-      (orderBy && this.orderByExpressions[orderBy]) ?? 'monthlyBudget.created_at';
-    qb.orderBy(orderExpression, order).addOrderBy('monthlyBudget.created_at', 'DESC');
+      (orderBy && this.orderByExpressions[orderBy]) ?? 'monthlyBudget.createdAt';
+    qb.orderBy(orderExpression, order).addOrderBy('monthlyBudget.createdAt', 'DESC');
 
     if (!searchParams.pagination) {
       const monthlyBudgets = await qb.getMany();

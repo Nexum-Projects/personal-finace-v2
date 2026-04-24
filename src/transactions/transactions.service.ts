@@ -261,6 +261,7 @@ export class TransactionsService {
     return this.dataSource.transaction(async (manager) => {
       const transactionRepository = manager.getRepository(TransactionEntity);
       const accountRepository = manager.getRepository(AccountEntity);
+      const categoryRepository = manager.getRepository(CategoryEntity);
 
       const transaction = await transactionRepository.findOne({
         where: {
@@ -281,22 +282,70 @@ export class TransactionsService {
       }
 
       const oldAmountCents = Number(transaction.amountCents);
-      const newAmountCents = updateTransactionDto.amountCents;
-      const categoryType = transaction.category.categoryType;
+      const oldCategory = transaction.category;
 
+      const newAmountCents =
+        updateTransactionDto.amountCents !== undefined
+          ? updateTransactionDto.amountCents
+          : oldAmountCents;
+
+      let newCategory = oldCategory;
       if (
-        newAmountCents !== undefined &&
-        categoryType === CategoryType.EXPENSE
+        updateTransactionDto.categoryId !== undefined &&
+        updateTransactionDto.categoryId !== transaction.categoryId
       ) {
-        const originalBalance =
-          Number(transaction.account.currentBalanceCents) + oldAmountCents;
-
-        if (newAmountCents > originalBalance) {
-          throw new InsufficientFundsException(originalBalance, newAmountCents);
+        const category = await categoryRepository.findOneBy({
+          id: updateTransactionDto.categoryId,
+          userId: requester.id,
+          isActive: true,
+        });
+        if (!category) {
+          throw new AppNotFoundException(
+            `Category not found with ID: ${updateTransactionDto.categoryId} or it does not belong to the user or is inactive`,
+          );
         }
+        newCategory = category;
       }
 
-      if (newAmountCents !== undefined) {
+      const amountChanged =
+        updateTransactionDto.amountCents !== undefined &&
+        newAmountCents !== oldAmountCents;
+      const categoryChanged =
+        updateTransactionDto.categoryId !== undefined &&
+        newCategory.id !== oldCategory.id;
+
+      if (amountChanged || categoryChanged) {
+        await this.updateAccountBalance(
+          accountRepository,
+          transaction.account,
+          oldCategory.categoryType,
+          oldAmountCents,
+          false,
+        );
+
+        const balanceAfterRevert = Number(
+          transaction.account.currentBalanceCents,
+        );
+        if (
+          newCategory.categoryType === CategoryType.EXPENSE &&
+          newAmountCents > balanceAfterRevert
+        ) {
+          throw new InsufficientFundsException(
+            balanceAfterRevert,
+            newAmountCents,
+          );
+        }
+
+        await this.updateAccountBalance(
+          accountRepository,
+          transaction.account,
+          newCategory.categoryType,
+          newAmountCents,
+          true,
+        );
+      }
+
+      if (updateTransactionDto.amountCents !== undefined) {
         transaction.amountCents = String(newAmountCents);
       }
 
@@ -308,27 +357,18 @@ export class TransactionsService {
         transaction.transactionDate = updateTransactionDto.transactionDate;
       }
 
-      const saved = await transactionRepository.save(transaction);
-
-      if (newAmountCents !== undefined && oldAmountCents !== newAmountCents) {
-        await this.updateAccountBalance(
-          accountRepository,
-          transaction.account,
-          categoryType,
-          oldAmountCents,
-          false,
-        );
-        await this.updateAccountBalance(
-          accountRepository,
-          transaction.account,
-          categoryType,
-          newAmountCents,
-          true,
-        );
+      if (
+        updateTransactionDto.categoryId !== undefined &&
+        newCategory.id !== oldCategory.id
+      ) {
+        transaction.categoryId = newCategory.id;
+        transaction.category = newCategory;
       }
 
+      const saved = await transactionRepository.save(transaction);
+
       saved.account = transaction.account;
-      saved.category = transaction.category;
+      saved.category = newCategory;
       return TransactionResponseDto.fromEntity(saved);
     });
   }
@@ -631,7 +671,9 @@ export class TransactionsService {
     const rows = await qb
       .groupBy('category.id')
       .addGroupBy('category.name')
-      .orderBy('totalAmountCents', 'DESC')
+      // Avoid relying on a camelCase raw alias in ORDER BY; Postgres/TypeORM
+      // can fold it differently than the selected alias and break the dashboard.
+      .orderBy('COALESCE(SUM(transaction.amount_cents), 0)', 'DESC')
       .getRawMany<{
         categoryId: string;
         categoryName: string;
