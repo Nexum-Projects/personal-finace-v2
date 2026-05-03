@@ -2,7 +2,6 @@ import { IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Currency } from '../../common/enums/currency.enum';
 import { PreferredLanguage } from '../../common/enums/preferred-language.enum';
-import { Role } from '../../common/enums/role.enum';
 import { UserTimeZone } from '../../common/enums/user-time-zone.enum';
 
 export class RegisterRequestDto {
@@ -23,11 +22,6 @@ export class RegisterRequestDto {
   @IsNotEmpty()
   @MinLength(6)
   password!: string;
-
-  @ApiPropertyOptional({ enum: Role, example: Role.USER })
-  @IsOptional()
-  @IsEnum(Role)
-  role?: Role;
 
   @ApiPropertyOptional({ enum: Currency, example: Currency.GTQ })
   @IsOptional()

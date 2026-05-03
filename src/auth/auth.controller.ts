@@ -40,7 +40,11 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
-  @ApiOperation({ summary: 'Registrar usuario' })
+  @ApiOperation({
+    summary: 'Registrar usuario',
+    description:
+      'El rol del usuario creado siempre es USER; no se puede elegir otro rol desde este endpoint.',
+  })
   @ApiBody({ type: RegisterRequestDto })
   @ApiDetailResponse(
     TokenResponseDto,

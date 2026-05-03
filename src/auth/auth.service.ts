@@ -59,7 +59,7 @@ export class AuthService {
         username: signUpRequest.username,
         email: signUpRequest.email,
         passwordHash: await hash(signUpRequest.password, 10),
-        role: signUpRequest.role ?? Role.USER,
+        role: Role.USER,
         preferredCurrency:
           signUpRequest.preferredCurrency ?? this.defaultCurrency,
         timeZone: signUpRequest.timeZone ?? this.defaultTimeZone,

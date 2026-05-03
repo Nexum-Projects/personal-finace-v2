@@ -7,6 +7,7 @@ import { PageMetaDto } from '../common/responses/page-meta.dto';
 import { PageResponseDto } from '../common/responses/page-response.dto';
 import { validateAndNormalizeOrderBy } from '../common/utils/search.util';
 import { Role } from '../common/enums/role.enum';
+import { AppBadRequestException } from '../common/exceptions/bad-request.exception';
 import { AppNotFoundException } from '../common/exceptions/not-found.exception';
 import { UserEntity } from '../database/entities';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -193,6 +194,31 @@ export class UsersService {
     }
 
     const saved = await this.usersRepository.save(user);
+    return UserResponseDto.fromEntity(saved);
+  }
+
+  async setUserActiveStatus(
+    requester: AuthenticatedUser,
+    targetUserId: string,
+    isActive: boolean,
+  ): Promise<UserResponseDto> {
+    if (requester.id === targetUserId && !isActive) {
+      throw new AppBadRequestException(
+        'Cannot deactivate your own account',
+      );
+    }
+
+    const target = await this.usersRepository.findOneBy({ id: targetUserId });
+    if (!target) {
+      throw new AppNotFoundException(`User not found with ID: ${targetUserId}`);
+    }
+
+    if (target.isActive === isActive) {
+      return UserResponseDto.fromEntity(target);
+    }
+
+    target.isActive = isActive;
+    const saved = await this.usersRepository.save(target);
     return UserResponseDto.fromEntity(saved);
   }
 

@@ -1,16 +1,18 @@
 import {
+  Body,
   Controller,
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Put,
   Query,
   UseGuards,
-  Body,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
   ApiTags,
@@ -18,7 +20,10 @@ import {
 } from '@nestjs/swagger';
 import { ErrorDto } from '../common/dto/error.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Role } from '../common/enums/role.enum';
 import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { DetailResponseDto } from '../common/responses/detail-response.dto';
 import {
@@ -60,6 +65,52 @@ export class UsersController {
     @Param('email') email: string,
   ) {
     const user = await this.usersService.findUserByEmail(requester, email);
+    return new DetailResponseDto(user);
+  }
+
+  @Patch(':userId/activate')
+  @UseGuards(RolesGuard)
+  @Roles(Role.SYSADMIN)
+  @ApiOperation({
+    summary: 'Activar usuario (solo SYSADMIN)',
+  })
+  @ApiDetailResponse(UserResponseDto, 'Usuario activado.')
+  @ApiForbiddenResponse({ description: 'Sin permisos suficientes.', type: ErrorDto })
+  @ApiNotFoundResponse({ description: 'Usuario no encontrado.', type: ErrorDto })
+  async activateUser(
+    @CurrentUser() requester: AuthenticatedUser,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+  ) {
+    const user = await this.usersService.setUserActiveStatus(
+      requester,
+      userId,
+      true,
+    );
+    return new DetailResponseDto(user);
+  }
+
+  @Patch(':userId/deactivate')
+  @UseGuards(RolesGuard)
+  @Roles(Role.SYSADMIN)
+  @ApiOperation({
+    summary: 'Desactivar usuario (solo SYSADMIN)',
+  })
+  @ApiDetailResponse(UserResponseDto, 'Usuario desactivado.')
+  @ApiBadRequestResponse({
+    description: 'No puedes desactivar tu propia cuenta.',
+    type: ErrorDto,
+  })
+  @ApiForbiddenResponse({ description: 'Sin permisos suficientes.', type: ErrorDto })
+  @ApiNotFoundResponse({ description: 'Usuario no encontrado.', type: ErrorDto })
+  async deactivateUser(
+    @CurrentUser() requester: AuthenticatedUser,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+  ) {
+    const user = await this.usersService.setUserActiveStatus(
+      requester,
+      userId,
+      false,
+    );
     return new DetailResponseDto(user);
   }
 
