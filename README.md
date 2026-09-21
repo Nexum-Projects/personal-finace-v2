@@ -164,6 +164,10 @@ yarn migration:revert
 yarn migration:generate
 ```
 
+## Test
+
+Test github ubuntu server
+
 ## Licencia
 
 Privado / sin licencia pública explícita en este repositorio (ajusta según corresponda).
