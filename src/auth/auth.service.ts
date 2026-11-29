@@ -9,7 +9,11 @@ import { Currency } from '../common/enums/currency.enum';
 import { PreferredLanguage } from '../common/enums/preferred-language.enum';
 import { Role } from '../common/enums/role.enum';
 import { UserTimeZone } from '../common/enums/user-time-zone.enum';
-import { AuthTokenEntity, UserEntity } from '../database/entities';
+import {
+  AuthTokenEntity,
+  InvitationEntity,
+  UserEntity,
+} from '../database/entities';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { generateUrlSafeToken, sha256Hex } from './token.util';
 import { AuthResponseDto } from './dto/auth-response.dto';
@@ -22,6 +26,11 @@ import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
 import { RefreshTokenRequestDto } from './dto/refresh-token-request.dto';
 import { RegisterRequestDto } from './dto/register-request.dto';
 import { TokenResponseDto } from './dto/token-response.dto';
+import {
+  INVITATION_INVALID_MESSAGE,
+  InvitationsService,
+  normalizeEmail,
+} from './invitations.service';
 import { JwtService } from './jwt.service';
 import { ResendEmailService } from './resend-email.service';
 
@@ -39,39 +48,51 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly resendEmailService: ResendEmailService,
     private readonly configService: ConfigService,
+    private readonly invitationsService: InvitationsService,
   ) {}
 
   async register(signUpRequest: RegisterRequestDto): Promise<TokenResponseDto> {
-    const existingUsername = await this.usersRepository.findOneBy({
-      username: signUpRequest.username,
-    });
-    if (existingUsername) {
-      throw new Error(`Username already exists: ${signUpRequest.username}`);
-    }
+    const savedUser = await this.usersRepository.manager.transaction(
+      async (manager) => {
+        const invitation = await this.invitationsService.findPending(
+          manager,
+          signUpRequest.invitationToken,
+          true,
+        );
+        if (invitation.email !== normalizeEmail(signUpRequest.email)) {
+          throw new Error(INVITATION_INVALID_MESSAGE);
+        }
 
-    const existingEmail = await this.usersRepository.findOneBy({
-      email: signUpRequest.email,
-    });
-    if (existingEmail) {
-      throw new Error(`Email already exists: ${signUpRequest.email}`);
-    }
+        const users = manager.getRepository(UserEntity);
+        if (await users.findOneBy({ username: signUpRequest.username })) {
+          throw new Error(`Username already exists: ${signUpRequest.username}`);
+        }
+        if (await users.findOneBy({ email: invitation.email })) {
+          throw new Error(`Email already exists: ${invitation.email}`);
+        }
 
-    const savedUser = await this.usersRepository.save(
-      this.usersRepository.create({
-        username: signUpRequest.username,
-        email: signUpRequest.email,
-        passwordHash: await hash(signUpRequest.password, 10),
-        role: Role.USER,
-        preferredCurrency:
-          signUpRequest.preferredCurrency ?? this.defaultCurrency,
-        timeZone: signUpRequest.timeZone ?? this.defaultTimeZone,
-        preferredLanguage:
-          signUpRequest.preferredLanguage ?? this.defaultLanguage,
-        isActive: true,
-      }),
+        const user = await users.save(
+          users.create({
+            username: signUpRequest.username,
+            email: invitation.email,
+            passwordHash: await hash(signUpRequest.password, 10),
+            role: Role.USER,
+            preferredCurrency:
+              signUpRequest.preferredCurrency ?? this.defaultCurrency,
+            timeZone: signUpRequest.timeZone ?? this.defaultTimeZone,
+            preferredLanguage:
+              signUpRequest.preferredLanguage ?? this.defaultLanguage,
+            isActive: true,
+            // Only the invited person has the link, so the email is proven.
+            emailVerifiedAt: new Date(),
+          }),
+        );
+
+        invitation.usedAt = new Date();
+        await manager.getRepository(InvitationEntity).save(invitation);
+        return user;
+      },
     );
-
-    await this.sendEmailVerification(savedUser);
 
     return new TokenResponseDto(
       this.jwtService.generateToken(savedUser),

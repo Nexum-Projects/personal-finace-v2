@@ -149,6 +149,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     if (message.includes('account is inactive')) {
       return ErrorCode.BAD_REQUEST_ACCOUNT_INACTIVE;
     }
+    if (message.includes('Invitation is invalid')) {
+      return ErrorCode.BAD_REQUEST_INVITATION_INVALID;
+    }
     if (message.includes('account is not verified')) {
       return ErrorCode.BAD_REQUEST_ACCOUNT_NOT_VERIFIED;
     }

@@ -24,7 +24,10 @@ import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.
 import { DetailResponseDto } from '../common/responses/detail-response.dto';
 import { ApiDetailResponse } from '../common/swagger/api-response.decorators';
 import { AuthService } from './auth.service';
+import { InvitationsService } from './invitations.service';
 import { AuthResponseDto } from './dto/auth-response.dto';
+import { InvitationPreviewResponseDto } from './dto/invitation-response.dto';
+import { InvitationTokenRequestDto } from './dto/invitation-token-request.dto';
 import { ChangePasswordRequestDto } from './dto/change-password-request.dto';
 import { EmailVerificationConfirmRequestDto } from './dto/email-verification-confirm-request.dto';
 import { EmailVerificationRequestDto } from './dto/email-verification-request.dto';
@@ -38,13 +41,16 @@ import { TokenResponseDto } from './dto/token-response.dto';
 @Controller('api/auth')
 @ApiTags('Auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly invitationsService: InvitationsService,
+  ) {}
 
   @Post('register')
   @ApiOperation({
-    summary: 'Registrar usuario',
+    summary: 'Registrar usuario con invitacion',
     description:
-      'El rol del usuario creado siempre es USER; no se puede elegir otro rol desde este endpoint.',
+      'Exige el token de una invitacion pendiente y su mismo correo. El rol siempre es USER y el correo queda verificado.',
   })
   @ApiBody({ type: RegisterRequestDto })
   @ApiDetailResponse(
@@ -52,10 +58,29 @@ export class AuthController {
     'Usuario registrado correctamente con access y refresh token.',
     HttpStatus.CREATED,
   )
-  @ApiBadRequestResponse({ description: 'Solicitud invalida.', type: ErrorDto })
+  @ApiBadRequestResponse({
+    description:
+      'Solicitud invalida, o invitacion usada, revocada, caducada, inexistente o de otro correo (BAD_REQUEST/INVITATION_INVALID).',
+    type: ErrorDto,
+  })
   async register(@Body() signUpRequest: RegisterRequestDto) {
     const response = await this.authService.register(signUpRequest);
     return new DetailResponseDto(response);
+  }
+
+  @Post('invitations/preview')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Consultar una invitacion por su token' })
+  @ApiBody({ type: InvitationTokenRequestDto })
+  @ApiDetailResponse(InvitationPreviewResponseDto, 'Invitacion pendiente.')
+  @ApiBadRequestResponse({
+    description: 'Invitacion invalida (BAD_REQUEST/INVITATION_INVALID).',
+    type: ErrorDto,
+  })
+  async previewInvitation(@Body() request: InvitationTokenRequestDto) {
+    return new DetailResponseDto(
+      await this.invitationsService.preview(request.token),
+    );
   }
 
   @Post('login')
