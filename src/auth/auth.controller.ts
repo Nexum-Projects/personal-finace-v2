@@ -31,6 +31,7 @@ import { EmailVerificationRequestDto } from './dto/email-verification-request.dt
 import { LoginRequestDto } from './dto/login-request.dto';
 import { PasswordResetConfirmRequestDto } from './dto/password-reset-confirm-request.dto';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
+import { RefreshTokenRequestDto } from './dto/refresh-token-request.dto';
 import { RegisterRequestDto } from './dto/register-request.dto';
 import { TokenResponseDto } from './dto/token-response.dto';
 
@@ -62,9 +63,27 @@ export class AuthController {
   @ApiOperation({ summary: 'Iniciar sesion' })
   @ApiBody({ type: LoginRequestDto })
   @ApiDetailResponse(TokenResponseDto, 'Autenticacion exitosa.')
-  @ApiBadRequestResponse({ description: 'Credenciales invalidas.', type: ErrorDto })
+  @ApiBadRequestResponse({
+    description: 'Credenciales invalidas.',
+    type: ErrorDto,
+  })
   async login(@Body() loginRequest: LoginRequestDto) {
     const response = await this.authService.login(loginRequest);
+    return new DetailResponseDto(response);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Renovar la sesion con el refresh token' })
+  @ApiBody({ type: RefreshTokenRequestDto })
+  @ApiDetailResponse(TokenResponseDto, 'Sesion renovada.')
+  @ApiUnauthorizedResponse({
+    description:
+      'Refresh token invalido, expirado o anterior al ultimo cambio de password.',
+    type: ErrorDto,
+  })
+  async refresh(@Body() request: RefreshTokenRequestDto) {
+    const response = await this.authService.refresh(request);
     return new DetailResponseDto(response);
   }
 
@@ -172,7 +191,10 @@ export class AuthController {
     description: 'Password actualizado correctamente.',
     type: AuthResponseDto,
   })
-  @ApiUnauthorizedResponse({ description: 'JWT invalido o ausente.', type: ErrorDto })
+  @ApiUnauthorizedResponse({
+    description: 'JWT invalido o ausente.',
+    type: ErrorDto,
+  })
   async changePassword(
     @CurrentUser() requester: AuthenticatedUser,
     @Body() request: ChangePasswordRequestDto,
