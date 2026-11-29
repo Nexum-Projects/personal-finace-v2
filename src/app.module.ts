@@ -9,6 +9,7 @@ import { MonthlyBudgetsModule } from './monthly-budgets/monthly-budgets.module';
 import { MonthlyPeriodsModule } from './monthly-periods/monthly-periods.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { SavingsGoalsModule } from './savings-goals/savings-goals.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { UsersModule } from './users/users.module';
@@ -48,6 +49,7 @@ import { UsersModule } from './users/users.module';
     TransfersModule,
     MonthlyPeriodsModule,
     MonthlyBudgetsModule,
+    SavingsGoalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
