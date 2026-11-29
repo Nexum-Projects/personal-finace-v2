@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AccountsModule } from './accounts/accounts.module';
 import { AuthModule } from './auth/auth.module';
+import { BudgetTemplatesModule } from './budget-templates/budget-templates.module';
 import { CategoriesModule } from './categories/categories.module';
 import { databaseEntities } from './database/entities';
 import { LoansModule } from './loans/loans.module';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module';
     MonthlyPeriodsModule,
     MonthlyBudgetsModule,
     SavingsGoalsModule,
+    BudgetTemplatesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
