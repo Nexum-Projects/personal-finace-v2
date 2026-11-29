@@ -4,7 +4,7 @@
 
 # Personal Finance Backend v2
 
-API REST en [NestJS](https://nestjs.com/) para finanzas personales: cuentas, categorías, transacciones, transferencias, préstamos entre personas, periodos y presupuestos mensuales, autenticación JWT y documentación OpenAPI.
+API REST en [NestJS](https://nestjs.com/) para finanzas personales: cuentas, categorías, transacciones, transferencias, préstamos entre personas, metas de ahorro, periodos y presupuestos mensuales, autenticación JWT y documentación OpenAPI.
 
 ## Requisitos
 
@@ -131,6 +131,20 @@ Préstamos entre personas con abonos, interés opcional y movimiento opcional de
 | `POST` | `/api/loans/:loanId/payments` |
 | `PUT` | `/api/loans/:loanId/payments/:paymentId` |
 | `DELETE` | `/api/loans/:loanId/payments/:paymentId` |
+
+### Savings goals (JWT)
+
+Metas de ahorro con reparto por prioridad y proyección. Detalle en [`docs/savings-goals.md`](docs/savings-goals.md).
+
+| Método | Ruta |
+|--------|------|
+| `POST` | `/api/savings-goals` |
+| `GET` | `/api/savings-goals` |
+| `GET` | `/api/savings-goals/:goalId` |
+| `PUT` | `/api/savings-goals/:goalId` |
+| `DELETE` | `/api/savings-goals/:goalId` |
+| `POST` | `/api/savings-goals/:goalId/achieve` |
+| `POST` | `/api/savings-goals/:goalId/cancel` |
 
 ### Monthly periods (JWT)
 
