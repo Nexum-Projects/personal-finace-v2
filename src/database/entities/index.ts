@@ -1,6 +1,7 @@
 import { AccountEntity } from './account.entity';
 import { AuthTokenEntity } from './auth-token.entity';
 import { CategoryEntity } from './category.entity';
+import { InvitationEntity } from './invitation.entity';
 import { MonthlyBudgetEntity } from './monthly-budget.entity';
 import { MonthlyPeriodEntity } from './monthly-period.entity';
 import { PasswordResetTokenEntity } from './password-reset-token.entity';
@@ -18,12 +19,14 @@ export const databaseEntities = [
   TransferEntity,
   PasswordResetTokenEntity,
   AuthTokenEntity,
+  InvitationEntity,
 ];
 
 export {
   AccountEntity,
   AuthTokenEntity,
   CategoryEntity,
+  InvitationEntity,
   MonthlyBudgetEntity,
   MonthlyPeriodEntity,
   PasswordResetTokenEntity,

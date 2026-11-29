@@ -5,6 +5,7 @@ import { AppUnauthorizedException } from '../common/exceptions/unauthorized.exce
 import type { AuthTokenEntity } from '../database/entities';
 import { UserEntity } from '../database/entities';
 import { AuthService } from './auth.service';
+import type { InvitationsService } from './invitations.service';
 import { JwtService } from './jwt.service';
 import type { ResendEmailService } from './resend-email.service';
 
@@ -35,6 +36,7 @@ describe('AuthService.refresh', () => {
       jwtService,
       {} as ResendEmailService,
       config,
+      {} as InvitationsService,
     );
   });
 
