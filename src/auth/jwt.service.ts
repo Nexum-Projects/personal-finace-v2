@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createHmac } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { AppJwtPayload } from './interfaces/jwt-payload.interface';
 import { UserEntity } from '../database/entities';
@@ -25,19 +26,35 @@ export class JwtService {
   }
 
   extractAccessUserId(token: string): string {
+    return this.verify(token, 'access').jti;
+  }
+
+  /** Returns the refresh token's user ID and the password stamp it was issued for. */
+  extractRefreshClaims(token: string): {
+    userId: string;
+    passwordStamp: string;
+  } {
+    const claims = this.verify(token, 'refresh');
+    return { userId: claims.jti, passwordStamp: claims.pwd ?? '' };
+  }
+
+  private verify(
+    token: string,
+    tokenUse: AppJwtPayload['tokenUse'],
+  ): AppJwtPayload {
     const claims = jwt.verify(this.normalizeToken(token), this.getSecretKey(), {
       algorithms: ['HS256'],
     }) as AppJwtPayload;
 
     if (
-      claims.tokenUse !== 'access' ||
+      claims.tokenUse !== tokenUse ||
       typeof claims.jti !== 'string' ||
       !claims.jti ||
       typeof claims.exp !== 'number'
     ) {
-      throw new Error('Invalid access token');
+      throw new Error(`Invalid ${tokenUse} token`);
     }
-    return claims.jti;
+    return claims;
   }
 
   private buildToken(
@@ -55,6 +72,7 @@ export class JwtService {
         preferredCurrency: user.preferredCurrency,
         timeZone: user.timeZone,
         preferredLanguage: user.preferredLanguage,
+        ...(tokenUse === 'refresh' && { pwd: this.passwordStamp(user) }),
       },
       this.getSecretKey(),
       {
@@ -64,6 +82,18 @@ export class JwtService {
         expiresIn: Math.floor(expirationMs / 1000),
       },
     ) as string;
+  }
+
+  /**
+   * Changes when the password changes, so older refresh tokens stop working.
+   * Keyed with the server secret: the token payload is readable and must not
+   * become an offline check for password guesses.
+   */
+  passwordStamp(user: UserEntity): string {
+    return createHmac('sha256', this.getSecretKey())
+      .update(`refresh:${user.id}:${user.passwordHash ?? ''}`)
+      .digest('base64url')
+      .slice(0, 22);
   }
 
   private normalizeToken(token: string): string {

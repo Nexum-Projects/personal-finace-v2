@@ -16,4 +16,5 @@ export interface AppJwtPayload extends JwtPayload {
   timeZone: UserTimeZone;
   preferredLanguage: PreferredLanguage;
   sub: string;
+  pwd?: string;
 }

@@ -4,6 +4,7 @@ import { compare, hash } from 'bcryptjs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuthTokenType } from '../common/enums/auth-token-type.enum';
+import { AppUnauthorizedException } from '../common/exceptions/unauthorized.exception';
 import { Currency } from '../common/enums/currency.enum';
 import { PreferredLanguage } from '../common/enums/preferred-language.enum';
 import { Role } from '../common/enums/role.enum';
@@ -18,6 +19,7 @@ import { EmailVerificationRequestDto } from './dto/email-verification-request.dt
 import { LoginRequestDto } from './dto/login-request.dto';
 import { PasswordResetConfirmRequestDto } from './dto/password-reset-confirm-request.dto';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
+import { RefreshTokenRequestDto } from './dto/refresh-token-request.dto';
 import { RegisterRequestDto } from './dto/register-request.dto';
 import { TokenResponseDto } from './dto/token-response.dto';
 import { JwtService } from './jwt.service';
@@ -101,6 +103,29 @@ export class AuthService {
     );
     if (!passwordMatches) {
       throw new Error('Invalid credentials');
+    }
+
+    return new TokenResponseDto(
+      this.jwtService.generateToken(user),
+      this.jwtService.generateRefreshToken(user),
+    );
+  }
+
+  async refresh(request: RefreshTokenRequestDto): Promise<TokenResponseDto> {
+    let claims: { userId: string; passwordStamp: string };
+    try {
+      claims = this.jwtService.extractRefreshClaims(request.refreshToken);
+    } catch {
+      throw new AppUnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const user = await this.usersRepository.findOneBy({ id: claims.userId });
+    if (
+      !user?.isActive ||
+      !user.emailVerifiedAt ||
+      claims.passwordStamp !== this.jwtService.passwordStamp(user)
+    ) {
+      throw new AppUnauthorizedException('Invalid or expired refresh token');
     }
 
     return new TokenResponseDto(
