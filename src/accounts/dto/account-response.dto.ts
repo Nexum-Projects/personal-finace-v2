@@ -13,6 +13,12 @@ export class AccountResponseDto {
   initialBalanceCents!: number;
   @ApiProperty({ example: 175000 })
   currentBalanceCents!: number;
+  @ApiProperty({ example: 1200000, nullable: true, type: Number })
+  creditLimitCents!: number | null;
+  @ApiProperty({ example: 25, nullable: true, type: Number })
+  statementDay!: number | null;
+  @ApiProperty({ example: 1, nullable: true, type: Number })
+  paymentDueDay!: number | null;
   @ApiProperty({ example: '2026-04-01T10:00:00.000Z' })
   createdAt!: Date;
   @ApiProperty({ example: '2026-04-23T11:30:00.000Z' })
@@ -27,6 +33,12 @@ export class AccountResponseDto {
       accountType: account.accountType,
       initialBalanceCents: Number(account.initialBalanceCents),
       currentBalanceCents: Number(account.currentBalanceCents),
+      creditLimitCents:
+        account.creditLimitCents === null
+          ? null
+          : Number(account.creditLimitCents),
+      statementDay: account.statementDay,
+      paymentDueDay: account.paymentDueDay,
       createdAt: account.createdAt,
       updatedAt: account.updatedAt,
       isActive: account.isActive,

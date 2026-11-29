@@ -32,6 +32,15 @@ export class AccountEntity {
   @Column({ name: 'current_balance_cents', type: 'bigint' })
   currentBalanceCents!: string;
 
+  @Column({ name: 'credit_limit_cents', type: 'bigint', nullable: true })
+  creditLimitCents!: string | null;
+
+  @Column({ name: 'statement_day', type: 'smallint', nullable: true })
+  statementDay!: number | null;
+
+  @Column({ name: 'payment_due_day', type: 'smallint', nullable: true })
+  paymentDueDay!: number | null;
+
   @CreateDateColumn({
     name: 'created_at',
     type: 'timestamptz',

@@ -10,6 +10,7 @@ import { PageMetaDto } from '../common/responses/page-meta.dto';
 import { PageResponseDto } from '../common/responses/page-response.dto';
 import { validateAndNormalizeOrderBy } from '../common/utils/search.util';
 import { AccountEntity, TransferEntity, UserEntity } from '../database/entities';
+import { spendableCents } from '../accounts/credit-card.util';
 import { CreateTransferDto } from './dto/create-transfer.dto';
 import { TransferResponseDto } from './dto/transfer-response.dto';
 import { TransferSearchParamsDto } from './dto/transfer-search-params.dto';
@@ -83,9 +84,9 @@ export class TransfersService {
       }
 
       const amountCents = createTransferDto.amountCents;
-      const fromBalance = Number(fromAccount.currentBalanceCents);
-      if (amountCents > fromBalance) {
-        throw new InsufficientFundsException(fromBalance, amountCents);
+      const fromSpendable = spendableCents(fromAccount);
+      if (amountCents > fromSpendable) {
+        throw new InsufficientFundsException(fromSpendable, amountCents);
       }
 
       const user = await userRepository.findOneBy({ id: requester.id });
@@ -258,12 +259,12 @@ export class TransfersService {
       const newAmountCents = updateTransferDto.amountCents;
 
       if (newAmountCents !== undefined) {
-        const originalFromBalance =
-          Number(transfer.fromAccount.currentBalanceCents) + oldAmountCents;
+        const originalFromSpendable =
+          spendableCents(transfer.fromAccount) + oldAmountCents;
 
-        if (newAmountCents > originalFromBalance) {
+        if (newAmountCents > originalFromSpendable) {
           throw new InsufficientFundsException(
-            originalFromBalance,
+            originalFromSpendable,
             newAmountCents,
           );
         }

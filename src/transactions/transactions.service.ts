@@ -24,6 +24,7 @@ import { TransactionResponseDto } from './dto/transaction-response.dto';
 import { TransactionSearchParamsDto } from './dto/transaction-search-params.dto';
 import { TrendDataDto } from './dto/trend-data.dto';
 import { UpdateTransactionDto } from './dto/update-transaction.dto';
+import { spendableCents } from '../accounts/credit-card.util';
 
 @Injectable()
 export class TransactionsService {
@@ -97,13 +98,13 @@ export class TransactionsService {
       }
 
       const amountCents = createTransactionDto.amountCents;
-      const currentBalance = Number(account.currentBalanceCents);
+      const spendable = spendableCents(account);
 
       if (
         category.categoryType === CategoryType.EXPENSE &&
-        amountCents > currentBalance
+        amountCents > spendable
       ) {
-        throw new InsufficientFundsException(currentBalance, amountCents);
+        throw new InsufficientFundsException(spendable, amountCents);
       }
 
       const transaction = transactionRepository.create({
@@ -323,15 +324,13 @@ export class TransactionsService {
           false,
         );
 
-        const balanceAfterRevert = Number(
-          transaction.account.currentBalanceCents,
-        );
+        const spendableAfterRevert = spendableCents(transaction.account);
         if (
           newCategory.categoryType === CategoryType.EXPENSE &&
-          newAmountCents > balanceAfterRevert
+          newAmountCents > spendableAfterRevert
         ) {
           throw new InsufficientFundsException(
-            balanceAfterRevert,
+            spendableAfterRevert,
             newAmountCents,
           );
         }
