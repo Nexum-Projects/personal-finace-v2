@@ -8,8 +8,9 @@ import {
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { AccountType } from '../../common/enums/account-type.enum';
+import { CreditCardFieldsDto } from './credit-card-fields.dto';
 
-export class CreateAccountDto {
+export class CreateAccountDto extends CreditCardFieldsDto {
   @ApiProperty({ example: 'Cuenta principal' })
   @IsString()
   @IsNotEmpty()

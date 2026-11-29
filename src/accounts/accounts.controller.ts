@@ -34,6 +34,7 @@ import { AccountsService } from './accounts.service';
 import { AccountBalanceBreakdownDto } from './dto/account-balance-breakdown.dto';
 import { AccountResponseDto } from './dto/account-response.dto';
 import { AccountSearchParamsDto } from './dto/account-search-params.dto';
+import { CreditCardSummaryDto } from './dto/credit-card-summary.dto';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { UpdateAccountDto } from './dto/update-account.dto';
 
@@ -67,6 +68,15 @@ export class AccountsController {
   )
   getAccountBalanceBreakdown(@CurrentUser() requester: AuthenticatedUser) {
     return this.accountsService.getAccountBalanceBreakdown(requester);
+  }
+
+  @Get('credit-cards')
+  @ApiOperation({
+    summary: 'Listar tarjetas de crédito con deuda, disponible, corte y pago',
+  })
+  @ApiListResponse(CreditCardSummaryDto, 'Tarjetas de crédito activas.')
+  findCreditCards(@CurrentUser() requester: AuthenticatedUser) {
+    return this.accountsService.findCreditCards(requester);
   }
 
   @Get()
