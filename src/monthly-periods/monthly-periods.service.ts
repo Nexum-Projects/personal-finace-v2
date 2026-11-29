@@ -246,37 +246,64 @@ export class MonthlyPeriodsService {
         userId: requester.id,
         ...(params.year !== undefined ? { year: params.year } : {}),
       },
-      order: {
-        month: params.order,
-      },
+      order: { year: 'ASC', month: 'ASC' },
     });
 
-    const sortedPeriods = [...periods].sort((left, right) => {
-      if (left.year !== right.year) {
-        return left.year - right.year;
-      }
-      return left.month - right.month;
-    });
+    if (periods.length === 0) {
+      return new ListResponseDto([]);
+    }
+
+    const first = periods[0];
+    const last = periods[periods.length - 1];
+    const startDate = `${first.year}-${String(first.month).padStart(2, '0')}-01`;
+    const endDate = this.getLastDayOfMonth(last.year, last.month);
+    const year = 'EXTRACT(YEAR FROM transaction.transaction_date)';
+    const month = 'EXTRACT(MONTH FROM transaction.transaction_date)';
+    const totals = await this.transactionsRepository
+      .createQueryBuilder('transaction')
+      .innerJoin('transaction.category', 'category')
+      .select(year, 'year')
+      .addSelect(month, 'month')
+      .addSelect(
+        'SUM(CASE WHEN category.category_type = :income THEN transaction.amount_cents ELSE 0 END)',
+        'incomeCents',
+      )
+      .addSelect(
+        'SUM(CASE WHEN category.category_type = :expense THEN transaction.amount_cents ELSE 0 END)',
+        'expensesCents',
+      )
+      .where('transaction.user_id = :userId', { userId: requester.id })
+      .andWhere('transaction.is_active = true')
+      .andWhere(
+        'transaction.transaction_date BETWEEN :startDate AND :endDate',
+        {
+          startDate,
+          endDate,
+        },
+      )
+      .setParameters({
+        income: CategoryType.INCOME,
+        expense: CategoryType.EXPENSE,
+      })
+      .groupBy(year)
+      .addGroupBy(month)
+      .getRawMany<{
+        year: string;
+        month: string;
+        incomeCents: string;
+        expensesCents: string;
+      }>();
+    const totalsByMonth = new Map(
+      totals.map((row) => [`${row.year}-${row.month}`, row]),
+    );
 
     let previousAccumulatedSaving = 0;
     const analytics: MonthlyPeriodAnalyticsDto[] = [];
 
-    for (const period of sortedPeriods) {
-      const startDate = `${period.year}-${String(period.month).padStart(2, '0')}-01`;
-      const endDate = this.getLastDayOfMonth(period.year, period.month);
-
-      const incomeCents = await this.getTotalByCategoryType(
-        requester.id,
-        CategoryType.INCOME,
-        startDate,
-        endDate,
-      );
-      const expensesCents = await this.getTotalByCategoryType(
-        requester.id,
-        CategoryType.EXPENSE,
-        startDate,
-        endDate,
-      );
+    for (const period of periods) {
+      const total = totalsByMonth.get(`${period.year}-${period.month}`);
+      const incomeCents = Number(total?.incomeCents ?? 0);
+      const expensesCents = Number(total?.expensesCents ?? 0);
       const initialSavingCents = Number(period.initialSavingCents);
       const balanceCents = incomeCents - expensesCents - initialSavingCents;
       const finalSavingCents = initialSavingCents + balanceCents;
@@ -314,26 +341,6 @@ export class MonthlyPeriodsService {
       throw new Error('User account is not active');
     }
     return user;
-  }
-
-  private async getTotalByCategoryType(
-    userId: string,
-    categoryType: CategoryType,
-    startDate: string,
-    endDate: string,
-  ): Promise<number> {
-    const result = await this.transactionsRepository
-      .createQueryBuilder('transaction')
-      .innerJoin('transaction.category', 'category')
-      .select('COALESCE(SUM(transaction.amount_cents), 0)', 'total')
-      .where('transaction.user_id = :userId', { userId })
-      .andWhere('transaction.is_active = true')
-      .andWhere('category.category_type = :categoryType', { categoryType })
-      .andWhere('transaction.transaction_date >= :startDate', { startDate })
-      .andWhere('transaction.transaction_date <= :endDate', { endDate })
-      .getRawOne<{ total: string }>();
-
-    return Number(result?.total ?? 0);
   }
 
   private getLastDayOfMonth(year: number, month: number): string {

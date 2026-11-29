@@ -5,7 +5,9 @@ import { Role } from '../../common/enums/role.enum';
 import { UserTimeZone } from '../../common/enums/user-time-zone.enum';
 
 export interface AppJwtPayload extends JwtPayload {
+  exp: number;
   jti: string;
+  tokenUse: 'access' | 'refresh';
   username: string;
   email: string;
   role: Role;

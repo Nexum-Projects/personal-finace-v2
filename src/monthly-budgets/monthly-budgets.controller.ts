@@ -46,7 +46,9 @@ export class MonthlyBudgetsController {
   constructor(private readonly monthlyBudgetsService: MonthlyBudgetsService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Crear presupuesto mensual' })
+  @ApiOperation({
+    summary: 'Crear presupuesto mensual para una categoría de gasto',
+  })
   @ApiDetailResponse(
     MonthlyBudgetResponseDto,
     'Presupuesto mensual creado correctamente.',
@@ -68,7 +70,7 @@ export class MonthlyBudgetsController {
   @ApiOperation({ summary: 'Analitica de presupuestos por periodo mensual' })
   @ApiListResponse(
     MonthlyBudgetAnalyticsDto,
-    'Analitica de presupuesto contra gasto ejecutado.',
+    'Analítica de presupuestos activos de gasto por categoría.',
   )
   getMonthlyBudgetAnalytics(
     @CurrentUser() requester: AuthenticatedUser,
@@ -113,7 +115,7 @@ export class MonthlyBudgetsController {
   }
 
   @Put(':monthlyBudgetId')
-  @ApiOperation({ summary: 'Actualizar presupuesto mensual' })
+  @ApiOperation({ summary: 'Actualizar presupuesto mensual de gasto' })
   @ApiDetailResponse(
     MonthlyBudgetResponseDto,
     'Presupuesto mensual actualizado correctamente.',

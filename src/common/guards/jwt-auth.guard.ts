@@ -22,37 +22,28 @@ export class JwtAuthGuard implements CanActivate {
       throw new AppUnauthorizedException('Invalid or missing token');
     }
 
+    let userId: string;
     try {
-      const userId = this.jwtService.extractUserIdFromToken(authHeader);
-      const user = await this.usersRepository.findOneBy({ id: userId });
-
-      if (
-        !user ||
-        !user.isActive ||
-        !this.jwtService.isTokenValid(authHeader)
-      ) {
-        throw new AppUnauthorizedException('Invalid or expired token');
-      }
-
-      request.user = {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-        isActive: user.isActive,
-        preferredCurrency: user.preferredCurrency,
-        timeZone: user.timeZone,
-        preferredLanguage: user.preferredLanguage,
-      };
-
-      return true;
-    } catch (error) {
-      if (error instanceof AppUnauthorizedException) {
-        throw error;
-      }
-      throw new AppUnauthorizedException(
-        `Invalid or expired token: ${(error as Error).message}`,
-      );
+      userId = this.jwtService.extractAccessUserId(authHeader);
+    } catch {
+      throw new AppUnauthorizedException('Invalid or expired token');
     }
+
+    const user = await this.usersRepository.findOneBy({ id: userId });
+    if (!user?.isActive) {
+      throw new AppUnauthorizedException('Invalid or expired token');
+    }
+
+    request.user = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      isActive: user.isActive,
+      preferredCurrency: user.preferredCurrency,
+      timeZone: user.timeZone,
+      preferredLanguage: user.preferredLanguage,
+    };
+    return true;
   }
 }
