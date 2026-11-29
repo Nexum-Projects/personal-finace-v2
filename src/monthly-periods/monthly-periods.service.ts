@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { BudgetTemplatesService } from '../budget-templates/budget-templates.service';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { AppBadRequestException } from '../common/exceptions/bad-request.exception';
 import { AppNotFoundException } from '../common/exceptions/not-found.exception';
@@ -44,6 +45,7 @@ export class MonthlyPeriodsService {
     private readonly usersRepository: Repository<UserEntity>,
     @InjectRepository(TransactionEntity)
     private readonly transactionsRepository: Repository<TransactionEntity>,
+    private readonly budgetTemplatesService: BudgetTemplatesService,
   ) {}
 
   async createMonthlyPeriod(
@@ -98,6 +100,7 @@ export class MonthlyPeriodsService {
     requester: AuthenticatedUser,
     searchParams: MonthlyPeriodSearchParamsDto,
   ) {
+    await this.budgetTemplatesService.ensureCurrentPeriod(requester);
     const orderBy = validateAndNormalizeOrderBy(
       searchParams.orderBy,
       this.allowedOrderByFields,
@@ -241,6 +244,7 @@ export class MonthlyPeriodsService {
     requester: AuthenticatedUser,
     params: MonthlyPeriodAnalyticsParamsDto,
   ): Promise<ListResponseDto<MonthlyPeriodAnalyticsDto>> {
+    await this.budgetTemplatesService.ensureCurrentPeriod(requester);
     const periods = await this.monthlyPeriodsRepository.find({
       where: {
         userId: requester.id,
