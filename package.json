@@ -8,6 +8,7 @@
   "scripts": {
     "prebuild": "yarn migration:run",
     "build": "nest build",
+    "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then yarn migration:run; else echo \"vercel-build: VERCEL_ENV=$VERCEL_ENV, sin migraciones\"; fi",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
