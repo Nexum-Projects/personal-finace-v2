@@ -73,6 +73,12 @@ export class MonthlyBudgetsService {
       );
     }
 
+    if (category.categoryType !== CategoryType.EXPENSE) {
+      throw new AppBadRequestException(
+        'Monthly budgets require an expense category',
+      );
+    }
+
     const existing = await this.monthlyBudgetsRepository.findOneBy({
       monthlyPeriodId: createMonthlyBudgetDto.monthlyPeriodId,
       categoryId: createMonthlyBudgetDto.categoryId,
@@ -190,6 +196,12 @@ export class MonthlyBudgetsService {
         );
       }
 
+      if (category.categoryType !== CategoryType.EXPENSE) {
+        throw new AppBadRequestException(
+          'Monthly budgets require an expense category',
+        );
+      }
+
       const existing = await this.monthlyBudgetsRepository.findOne({
         where: {
           monthlyPeriodId: monthlyBudget.monthlyPeriodId,
@@ -273,11 +285,10 @@ export class MonthlyBudgetsService {
     const monthlyBudgets = await this.monthlyBudgetsRepository.find({
       where: {
         monthlyPeriodId,
+        isActive: true,
+        category: { categoryType: CategoryType.EXPENSE },
       },
-      relations: {
-        monthlyPeriod: true,
-        category: true,
-      },
+      relations: { category: true },
       order: {
         createdAt: 'ASC',
       },
@@ -288,20 +299,22 @@ export class MonthlyBudgetsService {
     }
 
     const startDate = `${monthlyPeriod.year}-${String(monthlyPeriod.month).padStart(2, '0')}-01`;
-    const endDate = this.getLastDayOfMonth(monthlyPeriod.year, monthlyPeriod.month);
+    const endDate = this.getLastDayOfMonth(
+      monthlyPeriod.year,
+      monthlyPeriod.month,
+    );
     const expenseRows = await this.transactionsRepository
       .createQueryBuilder('transaction')
-      .innerJoin('transaction.category', 'category')
-      .select('category.id', 'categoryId')
+      .select('transaction.category_id', 'categoryId')
       .addSelect('COALESCE(SUM(transaction.amount_cents), 0)', 'spentCents')
       .where('transaction.user_id = :userId', { userId: requester.id })
       .andWhere('transaction.is_active = true')
-      .andWhere('category.category_type = :categoryType', {
-        categoryType: CategoryType.EXPENSE,
+      .andWhere('transaction.category_id IN (:...categoryIds)', {
+        categoryIds: monthlyBudgets.map((budget) => budget.categoryId),
       })
       .andWhere('transaction.transaction_date >= :startDate', { startDate })
       .andWhere('transaction.transaction_date <= :endDate', { endDate })
-      .groupBy('category.id')
+      .groupBy('transaction.category_id')
       .getRawMany<{ categoryId: string; spentCents: string }>();
 
     const spentByCategory = new Map<string, number>(

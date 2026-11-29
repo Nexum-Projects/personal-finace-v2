@@ -9,44 +9,45 @@ export class JwtService {
   constructor(private readonly configService: ConfigService) {}
 
   generateToken(user: UserEntity): string {
-    return this.buildToken(user, this.getExpiration('JWT_EXPIRATION', 900000));
+    return this.buildToken(
+      user,
+      'access',
+      this.getExpiration('JWT_EXPIRATION', 900000),
+    );
   }
 
   generateRefreshToken(user: UserEntity): string {
     return this.buildToken(
       user,
+      'refresh',
       this.getExpiration('JWT_REFRESH_EXPIRATION', 604800000),
     );
   }
 
-  extractClaims(token: string): AppJwtPayload {
-    const normalizedToken = this.normalizeToken(token);
-    return jwt.verify(
-      normalizedToken,
-      this.getSecretKey(),
-    ) as unknown as AppJwtPayload;
-  }
+  extractAccessUserId(token: string): string {
+    const claims = jwt.verify(this.normalizeToken(token), this.getSecretKey(), {
+      algorithms: ['HS256'],
+    }) as AppJwtPayload;
 
-  isTokenValid(token: string): boolean {
-    try {
-      this.extractClaims(token);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  extractUserIdFromToken(token: string): string {
-    const claims = this.extractClaims(token);
-    if (!claims.jti) {
-      throw new Error('Token does not contain user ID');
+    if (
+      claims.tokenUse !== 'access' ||
+      typeof claims.jti !== 'string' ||
+      !claims.jti ||
+      typeof claims.exp !== 'number'
+    ) {
+      throw new Error('Invalid access token');
     }
     return claims.jti;
   }
 
-  private buildToken(user: UserEntity, expirationMs: number): string {
+  private buildToken(
+    user: UserEntity,
+    tokenUse: AppJwtPayload['tokenUse'],
+    expirationMs: number,
+  ): string {
     return jwt.sign(
       {
+        tokenUse,
         username: user.username,
         email: user.email,
         role: user.role,
@@ -62,7 +63,7 @@ export class JwtService {
         subject: user.username,
         expiresIn: Math.floor(expirationMs / 1000),
       },
-    );
+    ) as string;
   }
 
   private normalizeToken(token: string): string {
