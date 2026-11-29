@@ -5,6 +5,7 @@ import { AccountsModule } from './accounts/accounts.module';
 import { AuthModule } from './auth/auth.module';
 import { CategoriesModule } from './categories/categories.module';
 import { databaseEntities } from './database/entities';
+import { LoansModule } from './loans/loans.module';
 import { MonthlyBudgetsModule } from './monthly-budgets/monthly-budgets.module';
 import { MonthlyPeriodsModule } from './monthly-periods/monthly-periods.module';
 import { AppController } from './app.controller';
@@ -47,6 +48,7 @@ import { UsersModule } from './users/users.module';
     CategoriesModule,
     TransactionsModule,
     TransfersModule,
+    LoansModule,
     MonthlyPeriodsModule,
     MonthlyBudgetsModule,
     SavingsGoalsModule,
