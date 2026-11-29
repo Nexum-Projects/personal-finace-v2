@@ -42,14 +42,14 @@ export function todayIn(timeZone: UserTimeZone, now = new Date()): string {
 }
 
 /** Día `day` del mes (`month0` puede salirse de 0–11), recortado al último día del mes. */
-function dayOfMonth(year: number, month0: number, day: number): string {
+export function dayOfMonth(year: number, month0: number, day: number): string {
   const lastDay = new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate();
   return new Date(Date.UTC(year, month0, Math.min(day, lastDay)))
     .toISOString()
     .slice(0, 10);
 }
 
-function yearMonth(isoDate: string): [number, number] {
+export function yearMonth(isoDate: string): [number, number] {
   return [Number(isoDate.slice(0, 4)), Number(isoDate.slice(5, 7)) - 1];
 }
 
